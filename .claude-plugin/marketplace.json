@@ -1,0 +1,14 @@
+{
+  "name": "jev-toolkit-scanner",
+  "description": "EXPERIMENTAL Claude Code mod that scans tool results and prompts for prompt injection.",
+  "owner": {
+    "name": "Eric Ährlund"
+  },
+  "plugins": [
+    {
+      "name": "jev-scan",
+      "source": "./claude-mod/jev-scan",
+      "description": "EXPERIMENTAL. Scans tool results and typed prompts for prompt injection before the model reads them. Needs the jev-toolkit-scanner Python package installed."
+    }
+  ]
+}

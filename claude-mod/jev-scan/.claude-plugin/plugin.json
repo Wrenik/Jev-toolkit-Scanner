@@ -1,0 +1,15 @@
+{
+  "name": "jev-scan",
+  "version": "0.2.0",
+  "description": "EXPERIMENTAL. Scans tool results (web pages, files, shell output, MCP) and typed prompts for prompt injection before the model reads them. Blocks or strips hostile content from untrusted sources; warns on the rest.",
+  "author": { "name": "Eric Ährlund" },
+  "license": "MIT",
+  "userConfig": {
+    "python": {
+      "type": "string",
+      "title": "Python for the server",
+      "description": "Command or path of the Python that has jev-toolkit-scanner installed. Empty: JEV_PYTHON, else `python` (Windows) or `python3` on PATH.",
+      "default": ""
+    }
+  }
+}

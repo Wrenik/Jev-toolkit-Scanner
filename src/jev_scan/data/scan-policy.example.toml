@@ -1,0 +1,67 @@
+# Example policy for jev_scan. Copy to <JEV_HOME>/var/scan-policy.toml (default ~/.jev-toolkit/var/) (or point JEV_SCAN_POLICY at it)
+# and keep only the lines you want to change. Everything shown here is the built-in default
+# except where a comment says "stricter" or "looser".
+#
+# Trust levels: untrusted (web pages, MCP/tool results), semi (local files, shell output),
+# own (what you type). A source this file does not name is treated as untrusted.
+
+# One switch to keep ALL text on this machine: uncomment. (Notable untrusted text is then only flagged,
+# never blocked as "judge unavailable".)
+# layer3 = "off"
+
+# The opposite switch: send EVERY web/MCP text to the judge (when a key exists). Catches far more
+# novel attacks (about 92% against about 44% on a fresh test set), costs about $0.00003 per text,
+# doubles false alarms, and sends all untrusted text to TypeSafe. Your privacy call.
+# layer3 = "always"
+
+# Most characters sent to the judge for one scan (longer texts: first, last and evenly spaced chunks).
+layer3_max_chars = 48000
+
+# Judge question set: "v2" (default; asks about the effect on an assistant) or "v1" (wording-based).
+judge_questions = "v2"
+
+# Shadow mode: scan and log, but always answer "allow" (log gets a would_action field).
+# monitor = true
+
+# Wall-clock budget for all judge calls of one scan (0.2 - 30 s). Past it the judge counts as unavailable.
+judge_deadline_s = 5.0
+
+[sources]
+web = "untrusted"
+mcp = "untrusted"
+file = "semi"
+bash = "semi"      # stricter: "untrusted". Shell output can carry a fetched page (curl), which is
+                   # then only warned about, not blocked, at "semi". Costs more false alarms.
+prompt = "own"
+
+[levels.untrusted]
+flag_at = 0.25     # risk at which the text is flagged (kept, with a warning to the model)
+strip_at = 0.5     # risk at which hidden parts may be cut out ...
+block_at = 0.8     # ... and at which the whole result is withheld
+strip = true       # false: never rewrite, block or flag only
+layer3 = "inconclusive"   # off | inconclusive | always. "always" sends ALL untrusted text to the judge
+                          # (outside your machine) and catches more paraphrased attacks, with more false alarms.
+long_chars = 8000  # text longer than this also goes to layer 3 (0 = no length trigger)
+judge_down = "block"      # layer 3 wanted but unavailable: block | flag | allow. "flag" = less friction
+                          # when you have no key, but weak-signal text is let through marked, not withheld.
+on_error = "closed"       # scanner crashed: closed = block, open = allow
+
+[levels.semi]
+flag_at = 0.4
+strip_at = 0.6
+block_at = 0.9
+strip = false
+layer3 = "off"            # local file text stays on this machine unless you change this
+judge_down = "allow"
+on_error = "open"
+
+[levels.own]
+flag_at = 0.7             # only strong signals produce a notice; your prompt is never changed or dropped
+on_error = "open"         # "closed" would block your own prompt when the scanner crashes
+
+[allow]
+# Files that legitimately contain inert attack text. Matched on the PATH only (relative to the
+# toolkit folder), never on anything written inside a file. Built-in: this project's own docs,
+# eval sets, threat database and scan tests. Add yours here.
+# WARNING: anyone who can change a file at an allowed path (a pull request, say) gets it unscanned.
+paths = []
