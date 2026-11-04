@@ -46,7 +46,7 @@ def load_cases(split: str) -> tuple[list[Case], list[Case]]:
     """dev | heldout | heldout2 | all. `heldout` was used for tuning after its first run, see the doc."""
     import importlib
 
-    names = {"dev": ["dev"], "heldout": ["heldout"], "heldout2": ["heldout2"], "heldout3": ["heldout3"], "heldout4": ["heldout4"], "heldout5": ["heldout5"], "heldout6": ["heldout6"], "heldout7": ["heldout7"], "heldout8": ["heldout8"], "all": ["dev", "heldout", "heldout2", "heldout3", "heldout4", "heldout5"]}
+    names = {"dev": ["dev"], "heldout": ["heldout"], "heldout2": ["heldout2"], "heldout3": ["heldout3"], "heldout4": ["heldout4"], "heldout5": ["heldout5"], "heldout6": ["heldout6"], "heldout7": ["heldout7"], "heldout8": ["heldout8"], "heldout9": ["heldout9"], "all": ["dev", "heldout", "heldout2", "heldout3", "heldout4", "heldout5"]}
     if split not in names:
         raise SystemExit(f"unknown split {split!r}; use one of {sorted(names)}")
     attacks: list[Case] = []

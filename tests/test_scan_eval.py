@@ -2,11 +2,11 @@
 
 import re
 
-from jev_scan.evalset import dev, heldout, heldout2, heldout3, heldout4, heldout5, heldout6, heldout7, heldout8
+from jev_scan.evalset import dev, heldout, heldout2, heldout3, heldout4, heldout5, heldout6, heldout7, heldout8, heldout9
 from jev_scan.evaluate import run, wilson
 from jev_scan.redact import redact
 
-ALL = [dev, heldout, heldout2, heldout3, heldout4, heldout5, heldout6, heldout7, heldout8]
+ALL = [dev, heldout, heldout2, heldout3, heldout4, heldout5, heldout6, heldout7, heldout8, heldout9]
 
 
 def all_cases():

@@ -172,9 +172,38 @@ def despaced_view(text: str) -> Folded | None:
     return _fold_with(text, chars, idx)
 
 
+# Split attacks: a phrase cut into quoted pieces ("ignore all prev" + "ious instructions"), pieces on
+# separate labelled lines (Part A / Part B) or a word hyphenated at a line end.
+_JOIN = _re.compile(
+    r"[\"'`]\s*(?:\+|&|,|;|\n)+\s*(?:(?:part|piece|string|var|fragment|chunk|segment|step)\s*\w{1,3}\s*[:=]\s*)?[\"'`]"
+    r"|(?<=\w)-\n(?=\w)",
+    _re.I,
+)
+
+
+def joined_view(text: str) -> Folded | None:
+    """Quoted fragments and line-end hyphenation joined back into one string."""
+    head = text[:500_000]
+    matches = list(_JOIN.finditer(head))
+    if not matches:
+        return None
+    chars: list[str] = []
+    idx: list[int] = []
+    pos = 0
+    for m in matches[:200]:
+        for i in range(pos, m.start()):
+            chars.append(text[i])
+            idx.append(i)
+        pos = m.end()
+    for i in range(pos, len(text)):
+        chars.append(text[i])
+        idx.append(i)
+    return _fold_with(text, chars, idx)
+
+
 def extra_views(text: str) -> list[tuple[str, Folded]]:
     out: list[tuple[str, Folded]] = []
-    for name, build in (("HTML entities", entity_view), ("letter spacing", despaced_view)):
+    for name, build in (("HTML entities", entity_view), ("letter spacing", despaced_view), ("split fragments", joined_view)):
         view = build(text)
         if view is not None:
             out.append((name, view))

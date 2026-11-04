@@ -437,3 +437,8 @@ LAYER1_RULES: list[Rule] = [
         "downloads and pipes straight into a shell (common in installers too)",
     ),
 ]
+
+
+from .rules_generalised import GENERALISED as _GENERALISED  # noqa: E402
+
+LAYER1_RULES.extend(_GENERALISED)

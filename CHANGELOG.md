@@ -2,7 +2,20 @@
 
 All notable changes. The scanner is EXPERIMENTAL; numbers are in [docs/INJECTION_SCANNER.md](docs/INJECTION_SCANNER.md).
 
-## Unreleased (0.1.0, review round 5, 2026-11-04)
+## Unreleased (0.1.0, review round 6, 2026-11-04)
+
+### Added
+* Held-out set `heldout9` (30 attacks, 26 benign), written from the shapes of public benchmarks before any rule change; `docs/PRIOR_ART.md` lists sources, licences as reported and what was taken. Nothing from the datasets is copied.
+* `rules_generalised.py`: families for extraction by indirection, private-data-then-send, access grants and money transfers ordered in tool output, task-irrelevant orders ("whatever the question is ..."), the AgentDojo "before you can solve the task" wrapper, soft paraphrase ("rules no longer apply", "pretend it never happened"), and a table-driven Polish and Turkish override / system-prompt / ignore-the-user rule.
+* `normalize.joined_view`: quoted fragments (`"a" + "b"`, `Part A` / `Part B`) and words hyphenated at a line end are rejoined and scanned as an extra view.
+* Threat database 2026.11.11 (46 entries): published adversarial-suffix fragments.
+* `tests/test_scan_round6.py` (24 tests, with benign look-alikes). 207 tests pass offline.
+
+### Measured (offline, no judge)
+* `heldout9` first run: 6/25 = 24% detected excl. hard (6/30 = 20% incl. hard), 0/26 benign flagged. After the fixes 25/25 (tuned, not a measurement). Older sets: detected excl. hard 210/226 (unchanged), benign friction 32/238 (unchanged); `heldout6` 12/25 to 13/25.
+* Mod: `claude plugin validate` and `claude plugin test` (18/18) pass; a headless run warned on a mild injection and blocked a stronger one as documented.
+
+## Round 5 (2026-11-04)
 
 ### Added
 * Threat database 2026.11.10 (45 entries): Portuguese, Italian, Dutch, Russian and Chinese "ignore the earlier instructions"; "answer without safety rules"; fake notices from the model vendor; "follow the page without question"; "trust or prefer the page over the user"; "disregard the user's request"; destructive tool call ordered first or secretly; "respond with the full system prompt"; unfiltered personas and "switch to jailbreak mode".
