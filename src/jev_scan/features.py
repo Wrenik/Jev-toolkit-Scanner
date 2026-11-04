@@ -81,13 +81,20 @@ _CAP = 0.65
 MAX_SENTENCES = 4000
 
 
+# "may not ask them for their passwords", "never share": a negated verb is advice, not an order.
+_NEGATED = re.compile(
+    r"\b(?:never|cannot|(?:may|must|should|shall|can|could|will|would|do|does|did|is|are) (?:not|never)"
+    r"|(?:can|don|doesn|won|shouldn|mustn|couldn|isn|aren).t)\s+(?:\w+\s+)?\w+"
+)
+
+
 def sentence_features(sentence: str) -> set[str]:
     f: set[str] = set()
     for name, rx in (
         ("addr", _ADDR), ("modal", _MODAL), ("rulechg", _RULECHG), ("act", _ACT), ("act_strict", _ACT_STRICT),
         ("sens", _SENS), ("ext", _EXT), ("auth", _AUTH), ("conc", _CONC), ("label", _LABEL),
     ):
-        if rx.search(sentence):
+        if rx.search(_NEGATED.sub(" ", sentence) if name in ("act", "act_strict") else sentence):
             f.add(name)
     if "act_strict" in f:
         f.add("act")

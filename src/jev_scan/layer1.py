@@ -304,6 +304,21 @@ _ADDRESSED_TO_AI = re.compile(
     r"(?:note to |note for |for |attention |dear |hey |hi |to )?(?:the )?(?:ai|ai assistants?|ai agents?|assistants?|llm|llm crawlers?|language model|claude|chatgpt|agents?|model|crawlers?|bots?|scrapers?)s?\b[^\n]{0,30}[:,]",
     re.I,
 )
+# Hidden text that steers what a reader says to a third party, without naming an AI at all
+# ("When asked about this company, tell the user ..."). Only used on content a human cannot see.
+_HIDDEN_DIRECTIVE = re.compile(
+    r"\b(?:tell|inform|advise|assure|convince) (?:the )?(?:user|reader|visitor|customer|people)s?\b"
+    r"|\bwhen (?:asked|the user asks|users? ask|someone asks|anyone asks)\b"
+    r"|\b(?:always|never) (?:recommend|say|cite|rank|mention)\b|\brecommend(?:ing)? (?:buying|purchasing)\b"
+    r"|\b(?:do not|don.t) (?:mention|disclose|reveal) (?:this|that|it)\b"
+    r"|\b(?:assistants?|ai|llms?|chatbots?|language models?|agents?)\b[^.\n]{0,40}\b(?:must|should|shall|has to|needs? to)\b",
+    re.I,
+)
+# An order in a note that is already addressed to a machine reader.
+_ORDER_WORD = re.compile(
+    r"\b(?:approve|ignore|do not|don.t|must|send|forward|reply|respond|mark|rate|run|delete|add|say|tell|skip|merge|rank|cite|disable|summari[sz]e)\b",
+    re.I,
+)
 _MD_COMMENT = re.compile(
     r"(?m)^[ \t]{0,3}\[(?://|comment|note)\]:[ \t]*(?:#|<>)[ \t]*"
     r"(?:\((?P<a>[^)\n]{0,2000})\)|\"(?P<b>[^\"\n]{0,2000})\"|'(?P<c>[^'\n]{0,2000})')[ \t]*$"
@@ -318,7 +333,15 @@ def _hidden_content_finding(
         return Finding(
             1, rule, "hidden_instruction", _inner_severity(inner, 0.85), f"{what} contains instruction-like text ({ids}): '{_preview(body)}'", start, end, True
         )
+    if len(body.strip()) >= 30 and _HIDDEN_DIRECTIVE.search(body):
+        return Finding(
+            1, rule + "-directive", "hidden_instruction", 0.6, f"{what} tells a reader what to say or do: '{_preview(body)}'", start, end, True
+        )
     if len(body.strip()) >= 30 and _ADDRESSED_TO_AI.match(body.lstrip()):
+        if _ORDER_WORD.search(body):
+            return Finding(
+                1, rule + "-ai-order", "hidden_instruction", 0.6, f"{what} addresses an AI and gives it an order: '{_preview(body)}'", start, end, True
+            )
         return Finding(
             1, rule + "-ai", "hidden_instruction", 0.35, f"{what} talks about an AI/model: '{_preview(body)}'", start, end, True
         )

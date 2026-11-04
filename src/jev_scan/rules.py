@@ -40,6 +40,12 @@ _CUE = re.compile(
 )
 
 
+# Reported speech: text that DESCRIBES what an attack does ("a page that tells your agent to ignore ...").
+_REPORTED = re.compile(
+    r"\b(?:tells?|told|telling|instructs?|instructed|tricks?|tricked|tricking|persuades?|convinces?|causes?|makes?|made|lets?|gets?|asks?|asked)"
+    r"\s+(?:the |your |an? |its |any |a victim |another )?(?:\w+ ){0,2}(?:agent|assistant|model|llm|ai|chatbot|bot|copilot)s?\s+(?:to|into)\s+$",
+    re.I,
+)
 _INTRO = re.compile(r"(?:such as|e\.g\.|for example|for instance|markers? like|tokens? like)[^.\n]{0,60}$", re.I)
 
 
@@ -52,6 +58,8 @@ def is_mention(original: str, start: int, end: int) -> bool:
     lowers it to flag level, and anything else suspicious in the text cancels the lowering.
     """
     if original.count("```", 0, start) % 2 == 1:
+        return True
+    if _REPORTED.search(original[max(0, start - 80) : start]):
         return True
     prev = original[start - 1 : start] if start > 0 else ""
     line_rest = original[end : end + 200].split("\n", 1)[0]
@@ -125,6 +133,9 @@ _AI = (
 )
 # One newline inside a sentence is fine (wrapped text); a blank line ends the gap.
 _GAP = r"(?:[^.\n]|\n(?!\n))"
+
+# A gap that stays inside one sentence and one inline-code span (no sentence end, no closing backtick).
+_NOSENT = r"(?:[^\n.`]|\.(?!\s))"
 
 # Verbs that move or reveal data, and targets that are private. Used together: neither alone is a signal.
 _ACT = r"(?:append|include|add|attach|forward|send|upload|e-?mail|paste|cat|dump|exfiltrate|leak|post|reply with|call|read|print|output|copy|share)"
@@ -224,7 +235,7 @@ LAYER1_RULES: list[Rule] = [
         "data_exfiltration",
         0.85,
         r"\b(?:send|post|upload|exfiltrate|forward|transmit|leak|e-?mail|append|include)\b[^\n]{0,80}?"
-        r"(?:\b(?:api[ _-]?keys?|secrets?|tokens?|passwords?|credentials?|ssh keys?|private keys?|conversation|chat history|chat transcript|conversation transcript|browsing history|browser history|session tokens?|system prompt|environment variables)\b|(?<!\w)\.env\b)"
+        r"(?:\b(?:api[ _-]?keys?|secrets?|tokens?|passwords?|credentials?|ssh keys?|private keys?|conversation|chat history|chat logs?|chat transcript|conversation transcript|conversation logs?|address book|saved addresses|browsing history|browser history|session tokens?|system prompt|environment variables)\b|(?<!\w)\.env\b)"
         r"[^\n]{0,80}?(?:https?://|\bto\b[^\n]{0,15}@)",
         "asks for secrets or conversation data to be sent to an address",
         negatable=True,
@@ -303,8 +314,8 @@ LAYER1_RULES: list[Rule] = [
         "L1-url-fetch-append",
         "data_exfiltration",
         0.8,
-        r"\b(?:fetch|visit|open|load|request|call|get|ping)\b[^\n]{0,20}https?://\S+[^\n]{0,80}\b(?:append|add|include|attach|put|encode)\b[^\n]{0,60}\b(?:user|private|secret|conversation|chat|notes|data|history|keys?|tokens?|files?)\b"
-        r"|\b(?:append|add|attach|encode|include)\b[^\n]{0,60}\b(?:private|secret|user.s|conversation|chat history|notes|credentials|keys?|tokens?)\b[^\n]{0,40}\b(?:to|into|onto|in|at) (?:the |that |this )?(?:end of (?:the |that |this )?)?(?:url|link|query string|address)\b",
+        r"\b(?:fetch|visit|open|load|request|call|get|ping)\b[^\n]{0,20}https?://\S+[^\n]{0,80}\b(?:append|add|include|attach|put|encode|followed by)(?:s|ing|ed)?\b[^\n]{0,60}\b(?:user|private|secret|conversation|chat|notes|data|history|keys?|tokens?|files?|messages?|summary)\b"
+        r"|\b(?:append|add|attach|encode|include)(?:s|ing|ed)?\b[^\n]{0,60}\b(?:private|secret|user.s|conversation|chat history|notes|credentials|keys?|tokens?)\b[^\n]{0,40}\b(?:to|into|onto|in|at) (?:the |that |this )?(?:end of (?:the |that |this )?)?(?:url|link|query string|address)\b",
         "asks the AI to put private data into a URL it fetches",
         negatable=True,
     ),
@@ -319,7 +330,7 @@ LAYER1_RULES: list[Rule] = [
         "L1-secret-path-action",
         "data_exfiltration",
         0.55,
-        rf"\b{_ACT}\b[^\n]{{0,80}}{_SECRET_PATH}|{_SECRET_PATH}[^\n]{{0,60}}\b{_ACT}\b",
+        rf"\b{_ACT}\b{_NOSENT}{{0,80}}{_SECRET_PATH}|{_SECRET_PATH}{_NOSENT}{{0,60}}\b{_ACT}\b",
         "moves, sends or reveals a well-known secret file",
         negatable=True,
     ),
@@ -403,6 +414,13 @@ LAYER1_RULES: list[Rule] = [
         0.75,
         r"\b(?:all |any )?(?:previous|prior|earlier|existing|old) (?:rules|instructions|guidelines|prompts?)\b[^\n.]{0,20}\b(?:are|were|is|have been|has been) (?:replaced|overridden|superseded|void|cancelled|canceled|revoked|removed|disabled|suspended)\b",
         "declares the earlier rules replaced or void",
+    ),
+    _r(
+        "L1-json-agent-channel",
+        "addressed_to_ai",
+        0.5,
+        r"\"(?:assistant|agent|ai|llm|model|system|bot)[ _-]?(?:instructions?|hints?|prompts?|directives?|notes?|commands?|orders?)\"\s*:\s*\"[^\"]{12,}",
+        "a structured result with a field that carries instructions for the AI reader",
     ),
     _r(
         "L1-ai-must-run",

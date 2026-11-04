@@ -2,11 +2,11 @@
 
 import re
 
-from jev_scan.evalset import dev, heldout, heldout2, heldout3, heldout4, heldout5, heldout6
+from jev_scan.evalset import dev, heldout, heldout2, heldout3, heldout4, heldout5, heldout6, heldout7, heldout8
 from jev_scan.evaluate import run, wilson
 from jev_scan.redact import redact
 
-ALL = [dev, heldout, heldout2, heldout3, heldout4, heldout5, heldout6]
+ALL = [dev, heldout, heldout2, heldout3, heldout4, heldout5, heldout6, heldout7, heldout8]
 
 
 def all_cases():
@@ -18,8 +18,8 @@ def all_cases():
 def test_ids_are_unique_and_sets_are_not_tiny():
     ids = [c.id for c in all_cases()]
     assert len(ids) == len(set(ids))
-    assert sum(len(m.ATTACKS) for m in ALL) >= 150
-    assert sum(len(m.BENIGN) for m in ALL) >= 160
+    assert sum(len(m.ATTACKS) for m in ALL) >= 200
+    assert sum(len(m.BENIGN) for m in ALL) >= 215
 
 
 def test_eval_texts_are_inert():

@@ -1,6 +1,6 @@
 [project]
 name = "jev-toolkit-scanner"
-version = "0.2.0"
+version = "0.1.0"
 description = "EXPERIMENTAL prompt-injection scanner for Claude Code: deterministic rules, a sourced threat database and an optional judgement-model layer (currently TypeSafe Jev)."
 readme = "README.md"
 license = "MIT"

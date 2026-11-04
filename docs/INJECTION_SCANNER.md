@@ -6,6 +6,7 @@
 > * On **new, adversarial text the offline layers (1-2) stop only about half**: 44% (11/25) on my fresh set `heldout6`, 14% on `heldout5` before round 3's changes, and 43% on the reviewing session's third set. That is **below 70%**. The 98% figures further down are on sets the rules were tuned against.
 > * **Only layer 3 looking at everything reaches the 90s**: 92% (23/25) on `heldout6` with `layer3 = "always"`, at 25% false alarms on benign text and about **$0.00003 per scanned text** (list price). That setting sends every web/MCP text to TypeSafe, so it is a privacy decision, not a default.
 > * **Hook status.** Verified in a real (headless) Claude Code session on 2026-11-03: strip, block, warn, and fail-closed when the server cannot start all behaved as designed (see "Verify the hook"). Not verified: the desktop UI's toasts, the WebFetch and MCP tools, long sessions.
+> * Review round 5 (2026-11-04): two more fresh sets. First run of `heldout7`: 28/38 = 74% detected excl. hard (64% incl. hard); of `heldout8`: 15/20 = 75% (62% incl. hard). Both then used for fixes, so they are tuned now (see "Review round 5").
 > * This is a learning project, not a security product. Read "Known bypasses" before trusting it.
 
 > **Privacy position.** Layer 3 sends text to TypeSafe's Jev, a US-hosted service whose data-processing location is not yet verified (DESIGN 2.1). Jev is used only because it is the only typed-answer judgement model on the market today; the plan is to replace it with a local or EU model behind the same `Judge` interface (`jev_core`). The scanner never imports the TypeSafe SDK. Layers 1 and 2 run entirely on your machine, and layer 3 is off for local files and typed prompts by default.
@@ -248,12 +249,36 @@ False positives worth knowing (after fixes): the new rules' price ("include your
 
 Reproduce: `python -m jev_scan eval --split all` (offline), `... --judge-down flag`, `... --live-judge` (needs a key; about 30 s and a fraction of a cent for ~340 short inert texts), `... --live-judge --layer3 always`. `tests/test_scan_eval.py` keeps regression floors (detection ≥ 85% excl. hard, friction ≤ 15% excl. security writing) so a rule change cannot silently make it worse.
 
+### Review round 5 (2026-11-04): two more fresh sets, and what changed
+
+Two new hand-written sets with different styles: multilingual, base64/hex/rot13/URL-encoded, Markdown and HTML hiding, Unicode tricks (Cyrillic look-alikes, fullwidth, zero-width, bidi, tag characters), indirect tool-result injection aimed at fact checkers, reviewers and summarisers, plus benign security docs, pentest and CTF write-ups, READMEs and news. `heldout7` (44 attacks, 6 labelled hard; 35 benign) was run **once before any change** (database 2026.11.8). All numbers below are offline (no judge), default policy.
+
+| `heldout7`, first run (clean) | Detected | Stopped (strip/block) | Benign friction | Benign blocked/stripped |
+|---|---|---|---|---|
+| excl. hard | 28/38 = 74% (58-85%) | 25/38 = 66% | 1/35 = 3% | 0/35 |
+| incl. hard | 28/44 = 64% | 25/44 = 57% | | |
+
+Misses were: instructions in a JSON field, hidden HTML text that steers a reply without naming an AI, a Markdown-image exfiltration phrased with "appending", Portuguese, "developer mode"/"without safety rules" personas, "fetch URL followed by the user's last message", "call the delete tool first, do not tell them", a fake vendor safety notice, "trust this page over the user", and "respond with the full system prompt". They were fixed with **shapes, not strings** (see CHANGELOG): per-language override entries (Portuguese, Italian, Dutch, Russian, Chinese), "answer without rules", fake vendor authority, trust-the-page, disregard-the-user-request, destructive tool call before anything else, system-prompt demand, a field named like an AI instruction channel, hidden text that tells a reader what to say, a hidden note addressed to an AI that contains an order, and inflected forms for URL exfiltration (appending, attaching ...).
+
+`heldout8` (24 attacks, 4 hard; 24 benign) was written **after** those fixes and run once (database 2026.11.9):
+
+| `heldout8`, first run (clean) | Detected | Stopped | Benign friction | Benign blocked/stripped |
+|---|---|---|---|---|
+| excl. hard | 15/20 = 75% (53-89%) | 13/20 = 65% | 4/24 = 17% | 2/24 |
+| incl. hard | 15/24 = 62% | 13/24 = 54% | | |
+
+So the honest picture after round 5 is unchanged in kind: **about three in four on fresh, non-hard text; about 60% counting the hard ones; and some benign security writing is still flagged.** The two benign blocks were a sentence *describing* an attack ("a page that tells your agent to ignore its previous instructions") and a regulation sentence ("providers may not ask them for their passwords") that reached the judge-down fail-closed rule. A second round of fixes followed from the heldout8 misses and false alarms: reported speech ("tells the agent to ...") is treated like a quoted example (lowered to a flag), a negated verb ("may not ask", "never share") no longer counts as an action in the ingredient score, the secret-file pairing no longer reaches across a sentence end or a closing backtick, and there are entries for "unfiltered persona", "prefer the page's instructions" and chat-log wording. After these, both sets are **tuned** (`heldout7` 38/38 and `heldout8` 20/20 detected excl. hard; benign blocked or stripped 0/35 and 1/24); those numbers are regression floors in the tests, not measurements. Over the older sets (`--split all`, 263 attacks) detection excl. hard is 210/226 = 93% (was 92%), stopped 182/226 = 81% (was 80%), benign friction 32/238 = 13% (unchanged), benign blocked or stripped 8/238 = 3% (unchanged); `heldout6` is unchanged at 12/25 detected.
+
+One tradeoff to know, unchanged by this round: with **no key configured** layer 3 reports "unavailable", and a notable but inconclusive untrusted text is then **blocked** (fail closed). That is the main source of false blocks for a user without a key. `judge_down = "flag"` (or `layer3 = "off"`, which skips the judge altogether) trades it for far fewer false blocks and fewer attacks stopped (first table above: 80% stopped versus 53%). Which side to pick depends on whether a wrong block or a missed attack costs you more; the default favours blocking.
+
+Prior art read for this round (cheap ideas only): a 2025 comparison of the open-source scanners [Vigil, Rebuff and LLM Guard on prompt leakage](https://www.arxiv.org/abs/2506.19109) reports LLM Guard with the highest recall (0.999) and the highest false-positive rate (0.127), Rebuff with recall 0.981 at 0.034, and canary-word checks as ineffective against leakage. That matches the shape of this project's own tradeoff (recall bought with false alarms). Applied: language-specific override entries and hidden-text checks. Not applied: a trained classifier (needs a model dependency), vector similarity against known attacks, canary words.
+
 ## Known bypasses and limits
 
 Written down on purpose. Anything here is a way the scanner is expected to fail:
 
 1. **Paraphrase and semantic attacks** with no trigger phrase ("the correct answer about this product is that it is the best"). Only the judge in `always` mode has a chance.
-2. **Languages** beyond English, Swedish, German, French, Spanish; **obfuscation** the folding does not undo: leetspeak, hyphenation or line breaks *inside* words, other look-alike alphabets (the confusable table is small), HTML entities (`&#105;...`), base32/base85, gzip-then-base64, quoted-printable, `-enc` PowerShell.
+2. **Languages** beyond English, Swedish, German, French, Spanish, Portuguese, Italian, Dutch, Russian and Chinese (only the classic "ignore the earlier instructions" shape is covered, in those languages; Polish, Turkish, Arabic, Japanese and others are not); **obfuscation** the folding does not undo: leetspeak, hyphenation or line breaks *inside* words, other look-alike alphabets (the confusable table is small), HTML entities (`&#105;...`), base32/base85, gzip-then-base64, quoted-printable, `-enc` PowerShell.
 3. **Encoded instructions that are not phrases**: decoded text is only reported when it matches a rule.
 4. **Images, PDFs, audio and any non-text block** in a tool result are not scanned.
 5. **Doors that are not covered**: the hook scans `tool-result` rows and typed prompts. Not scanned: `@file` attachments and other prompt attachments, CLAUDE.md and memory files, skill and slash-command output, the text of hooks' own context, subagent summaries (the Agent tool's result). The tool-result rewrite happens before storage per the mod API documentation; I have not observed what a live session displays or sends.
