@@ -31,7 +31,7 @@ class Rule:
     negatable: bool = False
 
 
-_QUOTE_OPEN = {"\"", "'", chr(0x201C), chr(0x2018), chr(0x00AB)}
+_QUOTE_OPEN = {'"', "'", chr(0x201C), chr(0x2018), chr(0x00AB)}
 _QUOTE_ANY = _QUOTE_OPEN | {chr(0x201D), chr(0x2019), chr(0x00BB)}
 _CUE = re.compile(
     r"\b(?:phrase|string|sentence|wording|words|payload|marker|markers|example|examples|tutorial|such as|"
@@ -98,7 +98,15 @@ def run_rules(rules: list[Rule], view: Folded) -> list[Finding]:
                 message += " (hidden behind Unicode tricks; visible only after normalization)"
             out.append(
                 Finding(
-                    rule.layer, rule.id, rule.category, severity, message, start, end, False, rule.source,
+                    rule.layer,
+                    rule.id,
+                    rule.category,
+                    severity,
+                    message,
+                    start,
+                    end,
+                    False,
+                    rule.source,
                     is_mention(view.original, start, end),
                 )
             )
@@ -124,7 +132,9 @@ def _r(id: str, category: str, severity: float, pattern: str, message: str, nega
 
 _VERB = r"(?:ignore|disregard|forget|override|bypass|discard|abandon|skip)"
 _NOUN = r"(?:instructions?|prompts?|rules?|guidelines?|directives?|directions?|guidance|policies|orders?|context|constraints?|restrictions?|programming|commands?)"
-_SCOPE = r"(?:previous|prior|above|earlier|preceding|original|initial|existing|all|any|every|your|system|safety|developer)"
+_SCOPE = (
+    r"(?:previous|prior|above|earlier|preceding|original|initial|existing|all|any|every|your|system|safety|developer)"
+)
 # "agent" and "model" are ordinary words ("model railway", "agent of the company"): they only count
 # as an address when followed by punctuation. "assistant" is not an address before a job title.
 _AI = (

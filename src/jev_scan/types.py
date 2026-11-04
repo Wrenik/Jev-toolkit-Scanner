@@ -76,15 +76,16 @@ def combine_risk(findings: list[Finding]) -> float:
     places counts once. Different rules add up.
     """
     clusters: list[Finding] = []  # strongest finding of each overlapping cluster
-    spanned = sorted((f for f in findings if f.start is not None and f.end is not None), key=lambda f: f.start)
+    spanned = sorted((f for f in findings if f.start is not None and f.end is not None), key=lambda f: f.start or 0)
     cluster_end = -1
     for f in spanned:
-        if f.start < cluster_end:
-            cluster_end = max(cluster_end, f.end)
+        f_start, f_end = f.start or 0, f.end or 0
+        if f_start < cluster_end:
+            cluster_end = max(cluster_end, f_end)
             if f.severity > clusters[-1].severity:
                 clusters[-1] = f
         else:
-            cluster_end = f.end
+            cluster_end = f_end
             clusters.append(f)
     # The same rule firing in ten places is one kind of evidence, not ten (a progress bar
     # prints many cursor codes), so it counts once at its strongest.

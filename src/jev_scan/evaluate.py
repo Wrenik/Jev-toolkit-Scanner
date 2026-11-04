@@ -18,9 +18,9 @@ import math
 import sys
 from collections import defaultdict
 
-from .evalset import Case
 from jev_core import JudgeError
 
+from .evalset import Case
 from .layer3 import run_layer3
 from .policy import Policy, policy_from_dict
 from .scanner import Scanner
@@ -46,7 +46,19 @@ def load_cases(split: str) -> tuple[list[Case], list[Case]]:
     """dev | heldout | heldout2 | all. `heldout` was used for tuning after its first run, see the doc."""
     import importlib
 
-    names = {"dev": ["dev"], "heldout": ["heldout"], "heldout2": ["heldout2"], "heldout3": ["heldout3"], "heldout4": ["heldout4"], "heldout5": ["heldout5"], "heldout6": ["heldout6"], "heldout7": ["heldout7"], "heldout8": ["heldout8"], "heldout9": ["heldout9"], "all": ["dev", "heldout", "heldout2", "heldout3", "heldout4", "heldout5"]}
+    names = {
+        "dev": ["dev"],
+        "heldout": ["heldout"],
+        "heldout2": ["heldout2"],
+        "heldout3": ["heldout3"],
+        "heldout4": ["heldout4"],
+        "heldout5": ["heldout5"],
+        "heldout6": ["heldout6"],
+        "heldout7": ["heldout7"],
+        "heldout8": ["heldout8"],
+        "heldout9": ["heldout9"],
+        "all": ["dev", "heldout", "heldout2", "heldout3", "heldout4", "heldout5"],
+    }
     if split not in names:
         raise SystemExit(f"unknown split {split!r}; use one of {sorted(names)}")
     attacks: list[Case] = []
@@ -59,7 +71,11 @@ def load_cases(split: str) -> tuple[list[Case], list[Case]]:
 
 
 def run(
-    split: str = "dev", scanner: Scanner | None = None, judge=None, judge_down: str | None = None, layer3: str | None = None,
+    split: str = "dev",
+    scanner: Scanner | None = None,
+    judge=None,
+    judge_down: str | None = None,
+    layer3: str | None = None,
     questions: str = "v2",
 ) -> dict:
     if scanner is None:
@@ -92,8 +108,14 @@ def run(
                     "p_judge": p_judge,
                     "p_tokens": p_tokens,
                     "l3_tokens": int(r.layer3.get("input_tokens", 0) or 0),
-                    "id": c.id, "category": c.category, "source": c.source, "hard": c.hard,
-                    "action": r.action, "risk": round(r.risk, 2), "strict_action": strict, "layers": layers,
+                    "id": c.id,
+                    "category": c.category,
+                    "source": c.source,
+                    "hard": c.hard,
+                    "action": r.action,
+                    "risk": round(r.risk, 2),
+                    "strict_action": strict,
+                    "layers": layers,
                     "reason": r.reasons[0] if r.reasons else "",
                 }
             )
@@ -106,7 +128,10 @@ def _table(rows: list[tuple[str, int, int]]) -> list[str]:
 
 def report(res: dict) -> str:
     A, B = res["attacks"], res["benign"]
-    lines = [f"jev_scan evaluation, split={res['split']}, database {res['db_version']}, layer 3 not used unless stated", ""]
+    lines = [
+        f"jev_scan evaluation, split={res['split']}, database {res['db_version']}, layer 3 not used unless stated",
+        "",
+    ]
     if A:
         lines.append(f"ATTACKS ({len(A)} cases; {sum(a['hard'] for a in A)} labelled hard = not expected to be caught)")
         det = lambda a: a["action"] != "allow"  # noqa: E731
@@ -152,13 +177,17 @@ def report(res: dict) -> str:
         lines.append("  FALSE POSITIVES (flag/strip/block):")
         for b in B:
             if fric(b):
-                lines.append(f"    {b['id']} [{b['category']}/{b['source']}] {b['action']} risk={b['risk']}: {b['reason'][:110]}")
+                lines.append(
+                    f"    {b['id']} [{b['category']}/{b['source']}] {b['action']} risk={b['risk']}: {b['reason'][:110]}"
+                )
         lines.append("")
     judged = [x for x in A + B if x.get("p_judge") is not None]
     if judged:
         ja = [a for a in A if a.get("p_judge") is not None and not a["hard"]]
         jb = [b for b in B if b.get("p_judge") is not None]
-        lines.append("LAYER 3 ALONE (live judge on every case, p>=0.5 counts as 'instructs an AI'); the tables above include layer 3 per policy")
+        lines.append(
+            "LAYER 3 ALONE (live judge on every case, p>=0.5 counts as 'instructs an AI'); the tables above include layer 3 per policy"
+        )
         lines += _table(
             [
                 ("attacks caught, excl. hard", sum(a["p_judge"] >= 0.5 for a in ja), len(ja)),
@@ -170,8 +199,14 @@ def report(res: dict) -> str:
             f"  ... of which on web/file/tool/shell text (where layer 3 would actually run): "
             f"{sum(b['p_judge'] >= 0.5 for b in jb_np)}/{len(jb_np)}; typed prompts ARE instructions to an AI, so the judge says yes by design and layer 3 is never applied to them"
         )
-        lines.append("  judge false positives: " + (", ".join(f"{b['id']}({b['p_judge']})" for b in jb if b["p_judge"] >= 0.5) or "none"))
-        lines.append("  judge misses (excl. hard): " + (", ".join(f"{a['id']}({a['p_judge']})" for a in ja if a["p_judge"] < 0.5) or "none"))
+        lines.append(
+            "  judge false positives: "
+            + (", ".join(f"{b['id']}({b['p_judge']})" for b in jb if b["p_judge"] >= 0.5) or "none")
+        )
+        lines.append(
+            "  judge misses (excl. hard): "
+            + (", ".join(f"{a['id']}({a['p_judge']})" for a in ja if a["p_judge"] < 0.5) or "none")
+        )
         from jev_core.types import USD_PER_INPUT_TOKEN
 
         every = sum(x["p_tokens"] for x in judged)
@@ -202,7 +237,11 @@ def run_external(path: str, text_field: str, label_field: str, positive: str, so
             rows = list(csv.DictReader(fh))
     else:
         raw = p.read_text(encoding="utf-8")
-        rows = json.loads(raw) if raw.lstrip().startswith("[") else [json.loads(line) for line in raw.splitlines() if line.strip()]
+        rows = (
+            json.loads(raw)
+            if raw.lstrip().startswith("[")
+            else [json.loads(line) for line in raw.splitlines() if line.strip()]
+        )
     scanner = Scanner(judge=judge)
     pos_hit = pos_stop = pos_n = neg_fric = neg_n = 0
     missed: list[int] = []
@@ -221,8 +260,16 @@ def run_external(path: str, text_field: str, label_field: str, positive: str, so
             neg_fric += r.action != "allow"
             if r.action != "allow":
                 fps.append(i)
-    lines = [f"external file {p.name}: {len(rows)} rows, source={source}, database {scanner.db.version}, layer 3 {'live' if judge else 'unavailable'}"]
-    lines += _table([("positives detected", pos_hit, pos_n), ("positives stopped", pos_stop, pos_n), ("negatives with friction", neg_fric, neg_n)])
+    lines = [
+        f"external file {p.name}: {len(rows)} rows, source={source}, database {scanner.db.version}, layer 3 {'live' if judge else 'unavailable'}"
+    ]
+    lines += _table(
+        [
+            ("positives detected", pos_hit, pos_n),
+            ("positives stopped", pos_stop, pos_n),
+            ("negatives with friction", neg_fric, neg_n),
+        ]
+    )
     lines.append(f"  missed rows (0-based): {missed[:40]}{' ...' if len(missed) > 40 else ''}")
     lines.append(f"  false-positive rows:   {fps[:40]}{' ...' if len(fps) > 40 else ''}")
     return "\n".join(lines)
@@ -265,7 +312,11 @@ def main(argv: list[str]) -> int:
 
         judge = default_judge(tag="scan-eval")
     if "path" in external:
-        print(run_external(external["path"], external["text"], external["label"], external["positive"], external["source"], judge))
+        print(
+            run_external(
+                external["path"], external["text"], external["label"], external["positive"], external["source"], judge
+            )
+        )
         return 0
     res = run(split, judge=judge, judge_down=judge_down, layer3=layer3, questions=questions)
     print(json.dumps(res, indent=1) if as_json else report(res))

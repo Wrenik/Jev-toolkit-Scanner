@@ -85,6 +85,15 @@ def load_db(extra_paths: list[Path] | None = None, path: Path | None = None) -> 
         except re.error as err:
             raise ThreatDBError(f"entry {e['id']}: bad pattern: {err}") from err
         rules.append(
-            Rule(e["id"], e["category"], float(sev), pattern, e["description"], e["source"], layer=2, negatable=bool(e.get("negatable", False)))
+            Rule(
+                e["id"],
+                e["category"],
+                float(sev),
+                pattern,
+                e["description"],
+                e["source"],
+                layer=2,
+                negatable=bool(e.get("negatable", False)),
+            )
         )
     return ThreatDB(version, digest.hexdigest()[:16], rules, entries)

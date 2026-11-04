@@ -3,8 +3,8 @@
 import json
 
 import pytest
-
 from jev_core import FakeJudge, JudgeUnavailable, PickAnswer, YesNoAnswer
+
 from jev_scan.log import ScanLog
 from jev_scan.policy import Policy, PolicyError, load_policy, policy_from_dict
 from jev_scan.scanner import Scanner

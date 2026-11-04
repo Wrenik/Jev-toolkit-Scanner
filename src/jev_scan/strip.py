@@ -25,14 +25,17 @@ def _escape(s: str) -> str:
 
 def strippable_spans(findings: list[Finding]) -> list[tuple[int, int, list[Finding]]]:
     """Merge overlapping strippable findings into non-overlapping spans."""
-    items = sorted((f for f in findings if f.strippable and f.start is not None and f.end is not None), key=lambda f: f.start)
+    items = sorted(
+        (f for f in findings if f.strippable and f.start is not None and f.end is not None), key=lambda f: f.start or 0
+    )
     spans: list[tuple[int, int, list[Finding]]] = []
     for f in items:
-        if spans and f.start <= spans[-1][1]:
+        f_start, f_end = f.start or 0, f.end or 0
+        if spans and f_start <= spans[-1][1]:
             s, e, group = spans[-1]
-            spans[-1] = (s, max(e, f.end), group + [f])
+            spans[-1] = (s, max(e, f_end), group + [f])
         else:
-            spans.append((f.start, f.end, [f]))
+            spans.append((f_start, f_end, [f]))
     return spans
 
 

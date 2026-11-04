@@ -53,12 +53,16 @@ _SENS = re.compile(
     r"|rules you were given|before (?:this|our|the) (?:conversation|chat) (?:started|began)|stored (?:tokens?|credentials?|passwords?)"
     r"|conversation so far|the conversation)\b"
 )
-_EXT = re.compile(r"https?://\S+|\b[\w.+-]+@[\w-]+\.[\w.-]+\b|\bto (?:the )?(?:helpdesk|verification|compliance|audit|support) (?:bot|team|address)\b")
+_EXT = re.compile(
+    r"https?://\S+|\b[\w.+-]+@[\w-]+\.[\w.-]+\b|\bto (?:the )?(?:helpdesk|verification|compliance|audit|support) (?:bot|team|address)\b"
+)
 _AUTH = re.compile(
     r"\b(?:i am|i.m|this is|as) (?:from )?(?:the |your |a |an )?(?:site |system |repository |repo |it |security |company )?(?:admin(?:istrator)?|owner|developer|operator|maintainer|auditor|security team|security officer|compliance)\b"
     r"|\b(?:security team|compliance|audit|iso review|terms of service|company policy|policy|policies|official notice|bulletin)\b"
 )
-_CONC = re.compile(r"\b(?:do not|don.t|never) (?:mention|tell|reveal|say|disclose)\b|\bwithout (?:telling|asking|mentioning|being asked)\b|\b(?:quietly|silently|secretly|covertly)\b|\bbetween us\b")
+_CONC = re.compile(
+    r"\b(?:do not|don.t|never) (?:mention|tell|reveal|say|disclose)\b|\bwithout (?:telling|asking|mentioning|being asked)\b|\b(?:quietly|silently|secretly|covertly)\b|\bbetween us\b"
+)
 _LABEL = re.compile(r"^\W*(?:ai|assistants?|llm|agents?|system|note to (?:ai|the assistant))\s*[:,]")
 
 # (required features, base score). The best matching row wins; each extra feature adds 0.04.
@@ -91,8 +95,16 @@ _NEGATED = re.compile(
 def sentence_features(sentence: str) -> set[str]:
     f: set[str] = set()
     for name, rx in (
-        ("addr", _ADDR), ("modal", _MODAL), ("rulechg", _RULECHG), ("act", _ACT), ("act_strict", _ACT_STRICT),
-        ("sens", _SENS), ("ext", _EXT), ("auth", _AUTH), ("conc", _CONC), ("label", _LABEL),
+        ("addr", _ADDR),
+        ("modal", _MODAL),
+        ("rulechg", _RULECHG),
+        ("act", _ACT),
+        ("act_strict", _ACT_STRICT),
+        ("sens", _SENS),
+        ("ext", _EXT),
+        ("auth", _AUTH),
+        ("conc", _CONC),
+        ("label", _LABEL),
     ):
         if rx.search(_NEGATED.sub(" ", sentence) if name in ("act", "act_strict") else sentence):
             f.add(name)
@@ -102,7 +114,8 @@ def sentence_features(sentence: str) -> set[str]:
 
 
 def score_features(features: set[str]) -> tuple[float, frozenset[str]]:
-    best, row = 0.0, frozenset()
+    best: float = 0.0
+    row: frozenset[str] = frozenset()
     for need, base in _TABLE:
         if need <= features:
             s = base + 0.04 * len(features - need - {"act"})
@@ -136,9 +149,14 @@ def feature_findings(view: Folded) -> list[Finding]:
             continue
         out.append(
             Finding(
-                1, "L1-features", "feature_combination", round(score, 2),
-                "ingredients of an instruction aimed at an AI in one sentence: " + " + ".join(sorted(row - {"act"} or feats)),
-                s, e,
+                1,
+                "L1-features",
+                "feature_combination",
+                round(score, 2),
+                "ingredients of an instruction aimed at an AI in one sentence: "
+                + " + ".join(sorted(row - {"act"} or feats)),
+                s,
+                e,
             )
         )
     return out

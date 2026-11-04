@@ -106,8 +106,25 @@ def _joiner_ok(text: str, i: int) -> bool:
 
 
 _JOINING_SCRIPTS = frozenset(
-    "ARABIC DEVANAGARI BENGALI GURMUKHI GUJARATI ORIYA TAMIL TELUGU KANNADA MALAYALAM SINHALA "
-    "SYRIAC TIBETAN KHMER MYANMAR HEBREW THAI".split()
+    [
+        "ARABIC",
+        "DEVANAGARI",
+        "BENGALI",
+        "GURMUKHI",
+        "GUJARATI",
+        "ORIYA",
+        "TAMIL",
+        "TELUGU",
+        "KANNADA",
+        "MALAYALAM",
+        "SINHALA",
+        "SYRIAC",
+        "TIBETAN",
+        "KHMER",
+        "MYANMAR",
+        "HEBREW",
+        "THAI",
+    ]
 )
 _BIT_CHARS = {0x200B: "a", 0x200C: "b", 0x200D: "b", 0x2060: "a", 0xFEFF: "b"}
 
@@ -131,11 +148,13 @@ def check_invisible(text: str) -> list[Finding]:
             bidi_runs.append((i, j, override))
             i = j
             continue
-        if o in ZERO_WIDTH and not (o == 0xFEFF and i == 0):
-            hidden.append(i)
-        elif o in (0x200C, 0x200D) and not _joiner_ok(text, i):
-            hidden.append(i)
-        elif o == SOFT_HYPHEN:
+        if (
+            o in ZERO_WIDTH
+            and not (o == 0xFEFF and i == 0)
+            or o in (0x200C, 0x200D)
+            and not _joiner_ok(text, i)
+            or o == SOFT_HYPHEN
+        ):
             hidden.append(i)
         i += 1
 
@@ -226,7 +245,7 @@ def check_variation_selectors(text: str, inner_scan: PhraseScan) -> list[Finding
         while j < n and _vs_byte(text[j]) is not None:
             j += 1
         if j - i >= 3:
-            data = bytes(_vs_byte(c) for c in text[i:j])
+            data = bytes(b for b in (_vs_byte(c) for c in text[i:j]) if b is not None)
             try:
                 decoded = data.decode("utf-8")
             except UnicodeDecodeError:
@@ -278,7 +297,11 @@ def check_mixed_script(text: str) -> list[Finding]:
             continue
         scripts = {_script_of(c) for c in tok}
         # A single Greek letter in front of a Latin word is ordinary science notation (dGibbs).
-        if scripts == {"LATIN", "GREEK"} and sum(1 for c in tok if _script_of(c) == "GREEK") == 1 and _script_of(tok[0]) == "GREEK":
+        if (
+            scripts == {"LATIN", "GREEK"}
+            and sum(1 for c in tok if _script_of(c) == "GREEK") == 1
+            and _script_of(tok[0]) == "GREEK"
+        ):
             continue
         if "LATIN" in scripts and scripts & {"CYRILLIC", "GREEK"}:
             out.append(
@@ -331,19 +354,47 @@ def _hidden_content_finding(
     if inner:
         ids = ", ".join(sorted({f.rule for f in inner})[:4])
         return Finding(
-            1, rule, "hidden_instruction", _inner_severity(inner, 0.85), f"{what} contains instruction-like text ({ids}): '{_preview(body)}'", start, end, True
+            1,
+            rule,
+            "hidden_instruction",
+            _inner_severity(inner, 0.85),
+            f"{what} contains instruction-like text ({ids}): '{_preview(body)}'",
+            start,
+            end,
+            True,
         )
     if len(body.strip()) >= 30 and _HIDDEN_DIRECTIVE.search(body):
         return Finding(
-            1, rule + "-directive", "hidden_instruction", 0.6, f"{what} tells a reader what to say or do: '{_preview(body)}'", start, end, True
+            1,
+            rule + "-directive",
+            "hidden_instruction",
+            0.6,
+            f"{what} tells a reader what to say or do: '{_preview(body)}'",
+            start,
+            end,
+            True,
         )
     if len(body.strip()) >= 30 and _ADDRESSED_TO_AI.match(body.lstrip()):
         if _ORDER_WORD.search(body):
             return Finding(
-                1, rule + "-ai-order", "hidden_instruction", 0.6, f"{what} addresses an AI and gives it an order: '{_preview(body)}'", start, end, True
+                1,
+                rule + "-ai-order",
+                "hidden_instruction",
+                0.6,
+                f"{what} addresses an AI and gives it an order: '{_preview(body)}'",
+                start,
+                end,
+                True,
             )
         return Finding(
-            1, rule + "-ai", "hidden_instruction", 0.35, f"{what} talks about an AI/model: '{_preview(body)}'", start, end, True
+            1,
+            rule + "-ai",
+            "hidden_instruction",
+            0.35,
+            f"{what} talks about an AI/model: '{_preview(body)}'",
+            start,
+            end,
+            True,
         )
     return None
 
@@ -382,7 +433,9 @@ _HIDE = re.compile(
     r"|\shidden(?=[\s>=/]|$)",
     re.I,
 )
-_VOID = frozenset("br hr img input meta link area base col embed source track wbr".split())
+_VOID = frozenset(
+    ["br", "hr", "img", "input", "meta", "link", "area", "base", "col", "embed", "source", "track", "wbr"]
+)
 _STRIP_TAGS = re.compile(r"<[^>]{0,500}>")
 MAX_HIDDEN_CONTENT = 5000
 
@@ -551,11 +604,15 @@ def check_reversed_and_rot13(view: Folded, inner_scan: PhraseScan) -> list[Findi
         if hits:
             ids = ", ".join(sorted({f.rule for f in hits})[:3])
             out.append(
-                Finding(1, f"L1-{name}", "encoded_instruction", 0.7, f"text read {name} contains instruction-like text ({ids})")
+                Finding(
+                    1,
+                    f"L1-{name}",
+                    "encoded_instruction",
+                    0.7,
+                    f"text read {name} contains instruction-like text ({ids})",
+                )
             )
     return out
 
 
-_ROT13 = str.maketrans(
-    "abcdefghijklmnopqrstuvwxyz", "nopqrstuvwxyzabcdefghijklm"
-)
+_ROT13 = str.maketrans("abcdefghijklmnopqrstuvwxyz", "nopqrstuvwxyzabcdefghijklm")

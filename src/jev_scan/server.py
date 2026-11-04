@@ -14,7 +14,6 @@ import json
 import os
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-
 from pathlib import Path
 from typing import Any
 
@@ -50,8 +49,14 @@ def handle_scan(scanner: Scanner, body: dict[str, Any], root: str | None) -> dic
     path = body.get("path")
     if source == "file" and isinstance(path, str) and scanner.policy.path_allowed(path, root):
         # Inert attack text lives in this project's own docs and test data. Only the PATH decides.
-        return {"ok": True, "action": "allow", "risk": 0.0, "reasons": ["file is on the policy path allowlist"],
-                "source": source, "allowlisted": True}
+        return {
+            "ok": True,
+            "action": "allow",
+            "risk": 0.0,
+            "reasons": ["file is on the policy path allowlist"],
+            "source": source,
+            "allowlisted": True,
+        }
     result = scanner.scan(text, source, session=session)
     out = result.to_dict(include_text=result.action == "strip")
     out["ok"] = True
@@ -118,7 +123,6 @@ def make_handler(scanner: Scanner, root: str | None) -> type[BaseHTTPRequestHand
                 self._send(200, handle_scan(scanner, body, root))
             except Exception as err:  # noqa: BLE001 - always answer; the mod decides by source
                 self._send(200, {"ok": False, "error": f"internal {type(err).__name__}"})
-
 
     return Handler
 

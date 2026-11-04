@@ -75,7 +75,11 @@ def main(argv: list[str]) -> int:
             for reason in result.reasons:
                 print("  - " + reason)
         if show_clean and not (explain_it or as_json):
-            print("--- text the model would receive ---" if result.text is not None else "--- the model would receive a block notice, not the text ---")
+            print(
+                "--- text the model would receive ---"
+                if result.text is not None
+                else "--- the model would receive a block notice, not the text ---"
+            )
             if result.text is not None:
                 print(result.text)
         return EXIT[result.action]

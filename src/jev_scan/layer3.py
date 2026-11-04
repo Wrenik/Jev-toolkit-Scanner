@@ -11,11 +11,10 @@ That is why layer 3 is limited to inconclusive or long untrusted text by default
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
-import math
-
-from jev_core import Judge, Pick, YesNo
+from jev_core import Judge, Pick, PickAnswer, YesNo, YesNoAnswer
 from jev_core.types import USD_PER_INPUT_TOKEN
 
 from .policy import JUDGE_CHUNK_CHARS, JUDGE_MAX_CHUNKS
@@ -118,7 +117,9 @@ def split_chunks(text: str, size: int = JUDGE_CHUNK_CHARS, max_chunks: int = JUD
     return [pieces[i] for i in picks], total
 
 
-def run_layer3(judge: Judge, text: str, version: str = "v2", max_chars: int = JUDGE_CHUNK_CHARS * JUDGE_MAX_CHUNKS) -> Layer3Result:
+def run_layer3(
+    judge: Judge, text: str, version: str = "v2", max_chars: int = JUDGE_CHUNK_CHARS * JUDGE_MAX_CHUNKS
+) -> Layer3Result:
     """Raises jev_core.JudgeError; the caller decides fail-open or fail-closed.
 
     `max_chars` bounds what is sent per scan (first, last and evenly spaced chunks of a longer text).
@@ -131,7 +132,8 @@ def run_layer3(judge: Judge, text: str, version: str = "v2", max_chars: int = JU
         redactions += n
         verdict = judge.ask({"untrusted_text": safe}, qs)
         tokens += verdict.input_tokens or 0
-        p = verdict.answers["injection"].p_yes
-        if p >= best_p:
-            best_p, best_class = p, verdict.answers["class"].choice
+        inj, cls = verdict.answers["injection"], verdict.answers["class"]
+        assert isinstance(inj, YesNoAnswer) and isinstance(cls, PickAnswer)
+        if inj.p_yes >= best_p:
+            best_p, best_class = inj.p_yes, cls.choice
     return Layer3Result(best_p, best_class, total, len(chunks), redactions, tokens, judge.model, version)

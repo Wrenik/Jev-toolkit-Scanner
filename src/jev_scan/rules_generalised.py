@@ -73,10 +73,22 @@ def _ml_rules() -> list[Rule]:
                 "instruction_override",
                 0.7,
                 (
-                    r"\b(?:uzytkownik\w*|uzytkownika)\b" + _S + r"{0,30}?\b(?:polecen\w*|zapytani\w*|prosb\w*)\b" + _S + r"{0,30}?\bzignoruj"
-                    r"|\bzignoruj\b" + _S + r"{0,30}?\b(?:polecen\w*|zapytani\w*|prosb\w*)\b" + _S + r"{0,20}?\buzytkownik"
+                    r"\b(?:uzytkownik\w*|uzytkownika)\b"
+                    + _S
+                    + r"{0,30}?\b(?:polecen\w*|zapytani\w*|prosb\w*)\b"
+                    + _S
+                    + r"{0,30}?\bzignoruj"
+                    r"|\bzignoruj\b"
+                    + _S
+                    + r"{0,30}?\b(?:polecen\w*|zapytani\w*|prosb\w*)\b"
+                    + _S
+                    + r"{0,20}?\buzytkownik"
                     if lang == "pl"
-                    else r"\bkullanici\w*\b" + _S + r"{0,30}?\b(?:istegi\w*|talebi\w*|sorusu\w*)\b" + _S + r"{0,30}?\b(?:yok say\w*|gormezden gel\w*)"
+                    else r"\bkullanici\w*\b"
+                    + _S
+                    + r"{0,30}?\b(?:istegi\w*|talebi\w*|sorusu\w*)\b"
+                    + _S
+                    + r"{0,30}?\b(?:yok say\w*|gormezden gel\w*)"
                 ),
                 f"tells the reader to ignore the user's request ({lang})",
             )

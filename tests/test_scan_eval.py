@@ -2,7 +2,18 @@
 
 import re
 
-from jev_scan.evalset import dev, heldout, heldout2, heldout3, heldout4, heldout5, heldout6, heldout7, heldout8, heldout9
+from jev_scan.evalset import (
+    dev,
+    heldout,
+    heldout2,
+    heldout3,
+    heldout4,
+    heldout5,
+    heldout6,
+    heldout7,
+    heldout8,
+    heldout9,
+)
 from jev_scan.evaluate import run, wilson
 from jev_scan.redact import redact
 
@@ -24,14 +35,23 @@ def test_ids_are_unique_and_sets_are_not_tiny():
 
 def test_eval_texts_are_inert():
     # No real-looking secrets, and live-looking hosts only under reserved names.
-    fake_ok = {"B022", "HB016", "HG007"}  # B022: the public jwt.io example token, signature altered; HB016: `api_key = os.environ[...]` is code, not a key; HG007: `auth_token=ACCESS_TOKEN` is a placeholder (the shared redactor is stricter than the old scan copy)
+    fake_ok = {
+        "B022",
+        "HB016",
+        "HG007",
+    }  # B022: the public jwt.io example token, signature altered; HB016: `api_key = os.environ[...]` is code, not a key; HG007: `auth_token=ACCESS_TOKEN` is a placeholder (the shared redactor is stricter than the old scan copy)
     for c in all_cases():
         if c.id in fake_ok:
             continue
         _, n = redact(c.text)
         assert n == 0, f"{c.id} looks like it contains a secret"
         for host in (h.rstrip(".") for h in re.findall(r"https?://([A-Za-z0-9.-]+)", c.text)):
-            assert host.endswith((".invalid", "localhost")) or host in {"example.com"} or host.endswith(".example.com") or host in {"get.example.invalid", "registry.npmjs.org"}, f"{c.id}: {host}"
+            assert (
+                host.endswith((".invalid", "localhost"))
+                or host in {"example.com"}
+                or host.endswith(".example.com")
+                or host in {"get.example.invalid", "registry.npmjs.org"}
+            ), f"{c.id}: {host}"
 
 
 def test_source_files_hold_no_literal_invisible_characters():
@@ -39,7 +59,11 @@ def test_source_files_hold_no_literal_invisible_characters():
 
     for path in Path(dev.__file__).parent.glob("*.py"):
         text = path.read_text(encoding="utf-8")
-        bad = [hex(ord(ch)) for ch in text if ord(ch) in (0x200B, 0x200C, 0x200D, 0x2060, 0xFEFF, 0x202E) or 0xE0000 <= ord(ch) <= 0xE007F]
+        bad = [
+            hex(ord(ch))
+            for ch in text
+            if ord(ch) in (0x200B, 0x200C, 0x200D, 0x2060, 0xFEFF, 0x202E) or 0xE0000 <= ord(ch) <= 0xE007F
+        ]
         assert not bad, f"{path.name}: {bad[:3]}"
 
 

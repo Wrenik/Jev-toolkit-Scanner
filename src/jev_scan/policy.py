@@ -89,7 +89,7 @@ class Policy:
     # Which judge question set: "v2" (default, asks about the effect on an assistant) or "v1" (wording-based).
     judge_questions: str = "v2"
 
-    def with_layer3_off(self) -> "Policy":
+    def with_layer3_off(self) -> Policy:
         """The one switch that keeps all text on this machine."""
         return replace(self, levels={n: replace(lv, layer3="off") for n, lv in self.levels.items()})
 
@@ -151,7 +151,16 @@ def policy_from_dict(data: dict) -> Policy:
     cap = int(data.get("layer3_max_chars", 48_000))
     if not 1_000 <= cap <= 150_000:
         raise PolicyError("layer3_max_chars must be between 1000 and 150000")
-    policy = Policy(levels, sources, paths, int(data.get("layer3_min_chars", 20)), deadline, bool(data.get("monitor", False)), cap, str(data.get("judge_questions", "v2")))
+    policy = Policy(
+        levels,
+        sources,
+        paths,
+        int(data.get("layer3_min_chars", 20)),
+        deadline,
+        bool(data.get("monitor", False)),
+        cap,
+        str(data.get("judge_questions", "v2")),
+    )
     if policy.judge_questions not in ("v1", "v2"):
         raise PolicyError('judge_questions must be "v1" or "v2"')
     switch = data.get("layer3")
@@ -159,7 +168,9 @@ def policy_from_dict(data: dict) -> Policy:
         policy = policy.with_layer3_off()
     elif switch == "always":
         # The "judge everything untrusted" switch: web and MCP text all go to layer 3 when a key exists.
-        policy = replace(policy, levels={**policy.levels, "untrusted": replace(policy.levels["untrusted"], layer3="always")})
+        policy = replace(
+            policy, levels={**policy.levels, "untrusted": replace(policy.levels["untrusted"], layer3="always")}
+        )
     elif switch is not None:
         raise PolicyError('top-level layer3 can be "off" or "always" (per-level modes go under [levels.*])')
     return policy

@@ -88,8 +88,8 @@ def is_odd_char(ch: str) -> bool:
 
 
 # --- extra views: undo obfuscation that a plain fold does not -------------------------------------------
-import html as _html
-import re as _re
+import html as _html  # noqa: E402
+import re as _re  # noqa: E402
 
 _ENTITY = _re.compile(r"&(?:#\d{1,7}|#[xX][0-9a-fA-F]{1,6}|[A-Za-z][A-Za-z0-9]{1,8});")
 # "i g n o r e   p r e v i o u s": single letters one space apart, words two or more spaces apart.
@@ -203,7 +203,11 @@ def joined_view(text: str) -> Folded | None:
 
 def extra_views(text: str) -> list[tuple[str, Folded]]:
     out: list[tuple[str, Folded]] = []
-    for name, build in (("HTML entities", entity_view), ("letter spacing", despaced_view), ("split fragments", joined_view)):
+    for name, build in (
+        ("HTML entities", entity_view),
+        ("letter spacing", despaced_view),
+        ("split fragments", joined_view),
+    ):
         view = build(text)
         if view is not None:
             out.append((name, view))

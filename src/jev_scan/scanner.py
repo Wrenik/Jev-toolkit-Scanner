@@ -2,21 +2,19 @@
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
-import time
-
+import re
 import threading
+import time
 
 from jev_core import Judge, JudgeError, JudgeUnavailable
 
+from .features import feature_findings
 from .layer1 import phrase_rules as layer1_phrase_rules
 from .layer1 import scan as layer1_scan
 from .layer3 import run_layer3
 from .log import ScanLog
-import dataclasses
-import re
-
-from .features import feature_findings
 from .normalize import Folded, extra_views, fold
 from .policy import MAX_CHARS, Policy, TrustLevel
 from .rules import LAYER1_RULES, make_inner_scan, run_rules
@@ -74,7 +72,9 @@ class Scanner:
         started = time.perf_counter()
         trust, lv = self.policy.level_for(source)
         sha = hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()
-        result = ScanResult(0.0, [], "allow", [], self.db.version, source, trust, sha, len(text), {"status": "off"}, text)
+        result = ScanResult(
+            0.0, [], "allow", [], self.db.version, source, trust, sha, len(text), {"status": "off"}, text
+        )
         if sha in self._overrides.get(session or "", ()):
             result.reasons = ["allowed by an explicit per-session override (logged)"]
             result.layer3 = {"status": "skipped"}
@@ -111,6 +111,7 @@ class Scanner:
 
         def work() -> None:
             try:
+                assert self.judge is not None
                 box["value"] = run_layer3(self.judge, text, self.question_version, self.policy.layer3_max_chars)
             except BaseException as err:  # noqa: BLE001 - handed to the caller below
                 box["error"] = err
@@ -135,7 +136,13 @@ class Scanner:
         findings = self._lower_mentions(findings)
         if len(text) > MAX_CHARS:
             findings.append(
-                Finding(1, "L1-oversize", "oversize", 0.85, f"text is {len(text)} chars; only the first {MAX_CHARS} were scanned")
+                Finding(
+                    1,
+                    "L1-oversize",
+                    "oversize",
+                    0.85,
+                    f"text is {len(text)} chars; only the first {MAX_CHARS} were scanned",
+                )
             )
         return findings
 
@@ -145,7 +152,9 @@ class Scanner:
         to offsets in the original, so findings still point at the right place."""
         variants: list[tuple[str, Folded]] = []
         if len(_LEET_HINT.findall(view.text[:200_000])) >= 2:
-            variants += [("leet spelling", Folded(view.original, view.text.translate(t), view.index)) for t in _LEET_VIEWS]
+            variants += [
+                ("leet spelling", Folded(view.original, view.text.translate(t), view.index)) for t in _LEET_VIEWS
+            ]
         variants += extra_views(head)
         out: list[Finding] = []
         seen = {(f.rule, f.start) for f in base}
@@ -164,7 +173,9 @@ class Scanner:
         if any(not f.mention and f.severity >= 0.5 for f in findings):
             return findings  # something else is suspicious: this is not a tutorial
         return [
-            dataclasses.replace(f, severity=min(f.severity, MENTION_CAP), message=f.message + " (quoted as an example: lowered)")
+            dataclasses.replace(
+                f, severity=min(f.severity, MENTION_CAP), message=f.message + " (quoted as an example: lowered)"
+            )
             if f.mention
             else f
             for f in findings
@@ -182,8 +193,11 @@ class Scanner:
         wants_l3 = wants_l3 and (mode == "always" or action == "flag" or long_text)
         # Everything notable is a quoted example in descriptive text: flag it, but do not spend a
         # judge call (latency, and text leaving the machine) on a tutorial.
-        if wants_l3 and mode != "always" and any(f.mention for f in findings) and all(
-            f.mention for f in findings if f.severity >= 0.2
+        if (
+            wants_l3
+            and mode != "always"
+            and any(f.mention for f in findings)
+            and all(f.mention for f in findings if f.severity >= 0.2)
         ):
             wants_l3 = False
             out.layer3 = {"status": "skipped", "why": "quoted example in descriptive text"}
@@ -205,11 +219,19 @@ class Scanner:
                 # text are flagged (blocking every page with one weak hit would make the tool unusable).
                 if inconclusive and lv.judge_down == "block" and combine_risk(findings) >= lv.strip_at:
                     findings.append(
-                        Finding(3, "L3-unavailable", "judge", lv.block_at, "inconclusive text and the judge is unavailable: failing closed")
+                        Finding(
+                            3,
+                            "L3-unavailable",
+                            "judge",
+                            lv.block_at,
+                            "inconclusive text and the judge is unavailable: failing closed",
+                        )
                     )
                 else:
                     findings.append(
-                        Finding(3, "L3-unavailable", "judge", lv.flag_at, "text was not checked by the judge (unavailable)")
+                        Finding(
+                            3, "L3-unavailable", "judge", lv.flag_at, "text was not checked by the judge (unavailable)"
+                        )
                     )
                 action, cleaned, strips = self._action(text, findings, lv)
         elif mode != "off" and out.layer3.get("status") != "skipped":
@@ -247,11 +269,16 @@ class Scanner:
         if len(ordered) > MAX_REASONS:
             reasons.append(f"... and {len(ordered) - MAX_REASONS} more finding(s)")
         if action == "strip":
-            reasons.append(f"stripped {len(strips)} span(s); the removed text is recorded in the log and can be restored")
+            reasons.append(
+                f"stripped {len(strips)} span(s); the removed text is recorded in the log and can be restored"
+            )
         return reasons
 
 
 def _covered(f: Finding, strippers: list[Finding]) -> bool:
     if f.start is None or f.end is None:
         return False
-    return any(g is not f and g.start <= f.start and f.end <= g.end for g in strippers)
+    return any(
+        g is not f and g.start is not None and g.end is not None and g.start <= f.start and f.end <= g.end
+        for g in strippers
+    )
