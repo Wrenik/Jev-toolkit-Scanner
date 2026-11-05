@@ -13,13 +13,13 @@ import hashlib
 import json
 import os
 import threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Any
 
 from jev_core import JudgeConfigError, default_judge
 from jev_core.config import var_path
-from jev_core.localserver import GuardedHandler
+from jev_core.localserver import GuardedHandler, GuardedServer
 
 from .log import ScanLog
 from .policy import Policy, default_policy_path, load_policy
@@ -149,7 +149,7 @@ def serve(port: int = DEFAULT_PORT, var_dir: str | Path | None = None) -> None:
     scanner = build_scanner(var)
     # Paths on the allowlist (this project's own docs) are matched relative to this folder: JEV_SCAN_ROOT, else the working directory.
     root = os.environ.get("JEV_SCAN_ROOT") or str(Path.cwd())
-    server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(scanner, root))
+    server = GuardedServer(("127.0.0.1", port), make_handler(scanner, root))
     print(
         f"jev_scan listening on 127.0.0.1:{port} (db {scanner.db.version}, judge={scanner.judge.name if scanner.judge else 'none'}, "
         f"code {code_version()})",
