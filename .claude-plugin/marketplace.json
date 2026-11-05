@@ -2,7 +2,7 @@
   "name": "jev-toolkit-scanner",
   "description": "EXPERIMENTAL Claude Code mod that scans tool results and prompts for prompt injection.",
   "owner": {
-    "name": "AUTHOR_NAME_TODO"
+    "name": "Eric Ährlund"
   },
   "plugins": [
     {

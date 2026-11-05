@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "EXPERIMENTAL. Scans tool results (web pages, files, shell output, MCP) and typed prompts for prompt injection before the model reads them. Blocks or strips hostile content from untrusted sources; warns on the rest.",
   "author": {
-    "name": "AUTHOR_NAME_TODO"
+    "name": "Eric Ährlund"
   },
   "license": "MIT",
   "userConfig": {
