@@ -5,8 +5,6 @@
 ![status](https://img.shields.io/badge/status-experimental-red)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-(The badges start working once the repository is public.)
-
 A prompt-injection scanner for Claude Code. It checks text **before the model reads it**: web pages, MCP results, files, shell output and the prompts you type. Three layers: deterministic rules (hidden characters, encoded blobs, hidden comments, instruction-shaped sentences), a versioned local database of known threats with a source per entry, and an optional judgement-model layer ([TypeSafe Jev](https://docs.typesafe.ai)) for what the first two cannot settle. The result is `{risk, reasons[], action}` with action allow / flag / strip / block, and every strip is logged and can be undone.
 
 ## Status and limits
@@ -26,13 +24,10 @@ Want all six tools? Use [the install script](https://github.com/Wrenik/Jev-toolk
 Requires Python 3.11+ and the base package [Jev-toolkit-usage](https://github.com/Wrenik/Jev-toolkit-usage) (the judge layer, settings and data location).
 
 ```bash
-# from clones (works today, before anything is public); put both clones side by side
 python -m venv .venv
-.venv/Scripts/python -m pip install -e ../Jev-toolkit-usage      # Windows; use .venv/bin/python elsewhere
-.venv/Scripts/python -m pip install -e . --no-deps               # --no-deps: the git URL dependency is not reachable yet
-.venv/Scripts/python -m pip install pytest                       # only if you want to run the tests
-# once the repositories are public
-pip install "git+https://github.com/Wrenik/Jev-toolkit-Scanner.git"
+.venv/Scripts/python -m pip install "git+https://github.com/Wrenik/Jev-toolkit-Scanner.git"   # Windows; use .venv/bin/python elsewhere
+# development, from clones side by side:
+#   pip install -e ../Jev-toolkit-usage && pip install -e ".[dev]"
 ```
 
 Data (logs, the policy file, the optional TypeSafe key in `.env`) lives in `JEV_HOME` (default `~/.jev-toolkit`), shared with the other tools; a `.env` or `var/` folder in the current directory wins during development.
@@ -112,7 +107,7 @@ Credited in detail in the doc ("How comparable tools work"): NVIDIA garak, Prote
 | [Jev-toolkit-FactCheck](https://github.com/Wrenik/Jev-toolkit-FactCheck) | fact checker with hover evidence | usage (Scanner optional) |
 | [Jev-toolkit-Sources](https://github.com/Wrenik/Jev-toolkit-Sources) | source restriction (allowlist policy) | usage, FactCheck |
 
-All six on one machine: [docs/INSTALL_ALL.md](https://github.com/Wrenik/Jev-toolkit-usage/blob/main/docs/INSTALL_ALL.md) (a script does it). The links work once the repositories are public.
+All six on one machine: [docs/INSTALL_ALL.md](https://github.com/Wrenik/Jev-toolkit-usage/blob/main/docs/INSTALL_ALL.md) (a script does it). All six repositories are public.
 
 ## Contributing, security, license
 
