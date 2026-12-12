@@ -58,6 +58,8 @@ DEFAULT_SOURCES: dict[str, str] = {
 
 # Files that legitimately contain inert attack text (this repository's docs and test data).
 # Only exact path patterns count; text inside a document can never switch scanning off.
+# These built-in ones apply only inside the checkout jev_scan itself runs from, never to another project that
+# happens to have a file of the same name.
 DEFAULT_ALLOW_PATHS = [
     "docs/INJECTION_SCANNER.md",
     "src/jev_scan/evalset/*",
@@ -70,11 +72,18 @@ JUDGE_CHUNK_CHARS = 24_000
 JUDGE_MAX_CHUNKS = 6
 
 
+def _toolkit_checkout() -> str | None:
+    """The source checkout this package runs from, or None for an ordinary install."""
+    src = Path(__file__).resolve().parents[1]
+    return str(src.parent) if src.name == "src" and (src.parent / "pyproject.toml").is_file() else None
+
+
 @dataclass(frozen=True)
 class Policy:
     levels: dict[str, TrustLevel] = field(default_factory=lambda: dict(DEFAULT_LEVELS))
     sources: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_SOURCES))
     allow_paths: list[str] = field(default_factory=lambda: list(DEFAULT_ALLOW_PATHS))
+    toolkit_root: str | None = field(default_factory=_toolkit_checkout)
     # Below this many characters layer 3 is never worth a call.
     layer3_min_chars: int = 20
     # Wall-clock budget for ALL judge calls of one scan. A slow judge (Jev sometimes needs ~20 s with
@@ -99,17 +108,27 @@ class Policy:
         return name, self.levels[name]
 
     def path_allowed(self, path: str, root: str | None = None) -> bool:
-        """True if `path` (made relative to `root`) matches an allowed pattern."""
+        """True if `path` matches an allowed pattern: a built-in one inside the toolkit checkout (absolute paths
+        only), or one the user added, made relative to `root`."""
         p = path.replace("\\", "/")
+        if ".." in p.split("/"):
+            return False
+        if self.toolkit_root and os.path.isabs(path):
+            try:
+                rel = os.path.relpath(os.path.realpath(path), os.path.realpath(self.toolkit_root)).replace("\\", "/")
+            except ValueError:  # another drive
+                rel = ".."
+            if rel.split("/")[0] != ".." and any(
+                fnmatch.fnmatchcase(rel, pat) for pat in self.allow_paths if pat in DEFAULT_ALLOW_PATHS
+            ):
+                return True
         if root:
             r = root.replace("\\", "/").rstrip("/") + "/"
             if p.lower().startswith(r.lower()):
                 p = p[len(r) :]
             elif os.path.isabs(p) or (len(p) > 1 and p[1] == ":"):
                 return False
-        if ".." in p.split("/"):
-            return False
-        return any(fnmatch.fnmatchcase(p, pat) for pat in self.allow_paths)
+        return any(fnmatch.fnmatchcase(p, pat) for pat in self.allow_paths if pat not in DEFAULT_ALLOW_PATHS)
 
 
 def _check_level(name: str, lv: TrustLevel) -> None:
@@ -155,11 +174,11 @@ def policy_from_dict(data: dict) -> Policy:
         levels,
         sources,
         paths,
-        int(data.get("layer3_min_chars", 20)),
-        deadline,
-        bool(data.get("monitor", False)),
-        cap,
-        str(data.get("judge_questions", "v2")),
+        layer3_min_chars=int(data.get("layer3_min_chars", 20)),
+        judge_deadline_s=deadline,
+        monitor=bool(data.get("monitor", False)),
+        layer3_max_chars=cap,
+        judge_questions=str(data.get("judge_questions", "v2")),
     )
     if policy.judge_questions not in ("v1", "v2"):
         raise PolicyError('judge_questions must be "v1" or "v2"')

@@ -5,6 +5,7 @@ import threading
 import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
+from pathlib import Path
 
 import pytest
 
@@ -63,7 +64,7 @@ def test_scan_block_and_strip_and_bad_input(server):
 
 def test_allowlisted_path_skips_scan_only_for_files(server):
     port, _ = server
-    body = {"text": ATTACK, "source": "file", "path": "C:/work/jev-toolkit/docs/INJECTION_SCANNER.md"}
+    body = {"text": ATTACK, "source": "file", "path": str(Path(__file__).resolve().parents[1] / "docs" / "INJECTION_SCANNER.md")}
     assert call(port, "/scan", body)[1]["action"] == "allow"
     body["path"] = "C:/work/jev-toolkit/README.md"
     assert call(port, "/scan", body)[1]["action"] == "flag"

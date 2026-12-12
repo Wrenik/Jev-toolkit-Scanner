@@ -1,6 +1,7 @@
 """Scanner decisions: policy per source, stripping, layer 3 with a FakeJudge. Offline."""
 
 import json
+from pathlib import Path
 
 import pytest
 from jev_core import FakeJudge, JudgeUnavailable, PickAnswer, YesNoAnswer
@@ -203,9 +204,9 @@ def test_log_can_omit_removed_text(tmp_path):
 
 def test_allow_paths():
     p = Policy()
-    assert p.path_allowed("docs/INJECTION_SCANNER.md")
-    assert p.path_allowed("C:/work/jev-toolkit/docs/INJECTION_SCANNER.md", root="C:\\work\\jev-toolkit")
-    assert p.path_allowed("src/jev_scan/evalset/attacks.py")
+    checkout = Path(__file__).resolve().parents[1]
+    assert p.path_allowed(str(checkout / "docs" / "INJECTION_SCANNER.md"))
+    assert p.path_allowed(str(checkout / "src" / "jev_scan" / "evalset" / "attacks.py"), root="C:/elsewhere")
     assert not p.path_allowed("README.md")
     assert not p.path_allowed("docs/../secrets/docs/INJECTION_SCANNER.md")
     assert not p.path_allowed("C:/other/docs/INJECTION_SCANNER.md", root="C:/work/jev-toolkit")

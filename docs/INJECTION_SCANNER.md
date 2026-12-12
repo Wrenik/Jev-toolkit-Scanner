@@ -158,7 +158,7 @@ Each removal is logged (`<JEV_HOME>/var/scan-log.jsonl`): rules, why, offsets, p
 
 * Every flag or block shows a one-line reason (toast) and `/jevscan why` shows the last decision.
 * `/jevscan allow` lets **this exact content** (sha256) through for **this session**; it is logged. The server only accepts it for content it actually blocked in that session, so an override cannot be granted in advance.
-* The project's own docs, eval sets, threat database and scan tests contain inert attack text. They are exempted **by path only** (`policy.allow_paths`, relative to the toolkit folder, applies to file reads only); a marker inside a file would be an attacker's bypass, so there is none. Add your own paths in the policy file. Risk: anyone who can change a file at an allowed path gets it unscanned.
+* The project's own docs, eval sets, threat database and scan tests contain inert attack text. They are exempted **by path only** (`policy.allow_paths`, applies to file reads only; the built-in entries count only for absolute paths inside the checkout `jev_scan` runs from, so an ordinary install exempts nothing and another project's file of the same name is scanned); a marker inside a file would be an attacker's bypass, so there is none. Add your own paths in the policy file. Risk: anyone who can change a file at an allowed path gets it unscanned.
 
 ## Data sources and licences
 

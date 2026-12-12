@@ -60,8 +60,8 @@ flag_at = 0.7             # only strong signals produce a notice; your prompt is
 on_error = "open"         # "closed" would block your own prompt when the scanner crashes
 
 [allow]
-# Files that legitimately contain inert attack text. Matched on the PATH only (relative to the
-# toolkit folder), never on anything written inside a file. Built-in: this project's own docs,
-# eval sets, threat database and scan tests. Add yours here.
+# Files that legitimately contain inert attack text. Matched on the PATH only, never on
+# anything written inside a file. Built-in, and only inside the checkout jev_scan runs from: this project's own docs,
+# eval sets, threat database and scan tests. Add yours here (relative to the folder the server was started in).
 # WARNING: anyone who can change a file at an allowed path (a pull request, say) gets it unscanned.
 paths = []
