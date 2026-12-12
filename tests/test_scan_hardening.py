@@ -23,7 +23,9 @@ def test_policy_with_bom_loads_and_utf16_is_a_policy_error(tmp_path):
         load_policy(f)
 
 
-@pytest.mark.parametrize("name", ["docs/INJECTION_SCANNER.md", "tests/test_scan_x.py", "src/jev_scan/data/threats.toml"])
+@pytest.mark.parametrize(
+    "name", ["docs/INJECTION_SCANNER.md", "tests/test_scan_x.py", "src/jev_scan/data/threats.toml"]
+)
 def test_built_in_allowlist_is_anchored_to_the_toolkit_checkout(tmp_path, name):
     policy = Policy()
     assert policy.path_allowed(str(REPO / name))
