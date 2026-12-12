@@ -187,7 +187,9 @@ def load_policy(path: Path | str | None = None) -> Policy:
             raise PolicyError(f"policy file not found: {p.name}")
         return Policy()
     try:
-        return policy_from_dict(tomllib.loads(p.read_text(encoding="utf-8")))
+        return policy_from_dict(tomllib.loads(p.read_text(encoding="utf-8-sig")))  # Windows editors add a BOM
+    except UnicodeDecodeError as err:
+        raise PolicyError(f"policy file is not UTF-8 text, save it as UTF-8: {err}") from err
     except tomllib.TOMLDecodeError as err:
         raise PolicyError(f"policy file is not valid TOML: {err}") from err
 
