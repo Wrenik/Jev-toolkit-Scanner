@@ -110,3 +110,15 @@ test('the last known fail table is remembered: files fail closed when the policy
   const file: any = await $.session.append(row('Read', 'notes'))
   expect(stored(file)).toContain('jev-scan blocked')
 })
+
+test('the server is started with -P so the project folder is not on sys.path', async ($, on) => {
+  engine(on, null, { down: true })
+  const launched: string[][] = []
+  on('process.spawn', async function* (_: any, e: any) {
+    launched.push(e.argv)
+    return { value: { code: 0, signal: null } }
+  })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await $.session.append(row('WebFetch', 'hello page'))
+  expect(launched[0]?.slice(1)).toEqual(['-P', '-m', 'jev_scan', 'serve'])
+})

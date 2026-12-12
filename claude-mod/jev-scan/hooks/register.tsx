@@ -64,7 +64,7 @@ async function ensureServer($: any): Promise<void> {
   isStarting = true
   try {
     const { python, cwd } = await launchOf($)
-    const child = $.process.spawn({ argv: [python, '-m', 'jev_scan', 'serve'], ...(cwd ? { cwd } : {}) })
+    const child = $.process.spawn({ argv: [python, '-P', '-m', 'jev_scan', 'serve'], ...(cwd ? { cwd } : {}) })
     for await (const piece of child) {
       if (piece && typeof piece.text === 'string') $.ui.log(`jev-scan server: ${piece.text.trim()}`, { to: 'debug' })
     }
